@@ -1,6 +1,8 @@
 // JavaScript runs natively in this worker; TypeScript is transpiled first (no type checking).
 // There is no Node here, so programs read input with input() and write with print() or console.log().
-export {} // keeps this a module, so its declarations stay local to the worker
+import { lockdown } from './lockdown.ts'
+
+lockdown()
 
 type Msg =
   | { op: 'check'; lang: 'js' | 'ts'; code: string }

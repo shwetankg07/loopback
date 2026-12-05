@@ -1,4 +1,4 @@
-export {} // keeps this a module, so its declarations stay local to the worker
+import { lockdown } from './lockdown.ts'
 
 type Msg =
   | { op: 'check'; vendor: string; code: string }
@@ -28,7 +28,11 @@ let py: any
 onmessage = async ({ data }: MessageEvent<Msg>) => {
   // Always answer: an unhandled rejection here would leave the page waiting forever.
   try {
-    py ??= await (await import(/* @vite-ignore */ data.vendor + 'pyodide/pyodide.mjs')).loadPyodide({ indexURL: data.vendor + 'pyodide/' })
+    if (!py) {
+      const loaded = await (await import(/* @vite-ignore */ data.vendor + 'pyodide/pyodide.mjs')).loadPyodide({ indexURL: data.vendor + 'pyodide/' })
+      lockdown() // after Pyodide has loaded its files, before any user code; py stays unset if this throws
+      py = loaded
+    }
     postMessage(data.op === 'check' ? check(data.code) : run(data.code, data.stdin, data.limit))
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)

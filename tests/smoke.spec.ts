@@ -180,3 +180,17 @@ public class Main {
     await expect(verdict(page, 4)).toHaveText('Accepted')
     await expect(verdict(page, 5)).toHaveText('Accepted')
   })
+
+// User code runs on the site's own origin. It must not reach the offline cache (it could rewrite the site's code)
+// or any other storage shared with the page, or start a worker that would have those APIs again.
+const PROBE = `typeof caches + " " + typeof indexedDB + " " + typeof Worker + " " + typeof navigator.storage`
+for (const [lang, code] of [
+  ['js', `print(${PROBE})`],
+  ['python', `import js\nprint(js.eval(${JSON.stringify(PROBE)}))`],
+] as const) {
+  test(`${lang}: user code cannot reach the site's cache or storage`, async ({ page }) => {
+    await open(page, lang, code, [{ input: '', expected: 'undefined undefined undefined undefined\n' }])
+    await page.getByRole('button', { name: 'Run all tests' }).click()
+    await expect(verdict(page, 0)).toHaveText('Accepted')
+  })
+}

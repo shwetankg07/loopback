@@ -7,6 +7,7 @@ type Ran = { status: RunStatus; out: string; err: string; ms: number; fatal?: bo
 
 export async function preparePython(code: string): Promise<Prepared> {
   const vendor = vendorURL('')
+  python.kill() // a new program gets a new worker, so nothing an earlier program left running can see it
   const { compileError } = (await python.call<{ compileError: string }>({ op: 'check', vendor, code })) as { compileError: string }
   if (compileError) return { compileError }
   return {

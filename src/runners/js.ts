@@ -7,6 +7,7 @@ const js = new KillableWorker(() => new Worker(new URL('./js.worker.ts', import.
 type Checked = { js: string } | { compileError: string }
 
 export const prepareJs = (lang: 'js' | 'ts') => async (code: string): Promise<Prepared> => {
+  js.kill() // a new program gets a new worker, so nothing an earlier program left running can see it
   const checked = (await js.call<Checked>({ op: 'check', lang, code })) as Checked
   if ('compileError' in checked) return checked
   return {
