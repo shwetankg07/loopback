@@ -114,3 +114,11 @@ A language can only work here if its **compiler or interpreter** has been ported
 [YoWASP clang](https://github.com/YoWASP/clang) (Apache-2.0 with LLVM exceptions), [Pyodide](https://github.com/pyodide/pyodide) (MPL-2.0), [`@runno/wasi`](https://github.com/taybenlor/runno) (MIT), [yaegi](https://github.com/traefik/yaegi) (Apache-2.0), [WebAssembly Language Runtimes](https://github.com/vmware-labs/webassembly-language-runtimes) (Apache-2.0) for Ruby and PHP, [CodeMirror](https://codemirror.net) (MIT), [CheerpJ](https://cheerpj.com), and OpenJDK 8's `tools.jar` (GPLv2 with Classpath Exception) via [JavaFiddle](https://github.com/leaningtech/javafiddle).
 
 CheerpJ is free under its [Community License](https://cheerpj.com/licensing/) for personal and open-source projects and one-person companies. Business use needs a commercial license.
+
+## License
+
+loopback is licensed under the [GNU Affero General Public License v3.0](LICENSE). You may use, change and share it, but if you distribute a modified copy or run one as a website, you must publish its complete source under the same license.
+
+## Contributing
+
+Open issues are [here](https://github.com/shwetankg07/loopback/issues). Ones labeled [`good first issue`](https://github.com/shwetankg07/loopback/labels/good%20first%20issue) are small and self-contained. By opening a pull request, you agree to license your contribution under the AGPL-3.0.
