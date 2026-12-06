@@ -24,6 +24,10 @@ jobs:
         with:
           languages: javascript-typescript
           build-mode: none
+          # spike/ holds throwaway local experiments (see SPIKE.md). It is never deployed.
+          config: |
+            paths-ignore:
+              - spike
 
       - uses: github/codeql-action/analyze@v4
         with:
