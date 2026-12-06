@@ -23,3 +23,21 @@ test('share link round-trips unicode, big code and empty tests', async () => {
   assert.deepEqual(await decodeShare(hash), state)
   assert.equal(await decodeShare('not-a-valid-share'), null)
 })
+
+test('share link round-trips 10^5 random numbers without exceeding call stack', async () => {
+  let seed = 123456789
+  const nums: number[] = []
+  for (let i = 0; i < 100_000; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    nums.push(seed)
+  }
+  const state = {
+    lang: 'cpp',
+    code: 'int main() { return 0; }',
+    tests: [{ input: nums.join(' '), expected: '0' }],
+  }
+  const hash = await encodeShare(state)
+  assert.match(hash, /^[A-Za-z0-9_-]+$/, 'hash is url-safe')
+  assert.ok(hash.length > 32768, `payload compresses to >32k chars (${hash.length})`)
+  assert.deepEqual(await decodeShare(hash), state)
+})

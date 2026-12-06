@@ -353,13 +353,21 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#run-hint').textContent = '‚å
 
 $<HTMLButtonElement>('#share').onclick = async (e) => {
   const button = e.currentTarget as HTMLButtonElement
-  const hash = await encodeShare({ lang, code: code[lang], tests })
-  history.replaceState(null, '', '#' + hash)
   try {
-    await navigator.clipboard.writeText(location.href)
-    button.textContent = 'Link copied'
-  } catch {
-    button.textContent = 'Link is in the address bar'
+    const hash = await encodeShare({ lang, code: code[lang], tests })
+    history.replaceState(null, '', '#' + hash)
+    try {
+      await navigator.clipboard.writeText(location.href)
+      button.textContent = 'Link copied'
+    } catch {
+      button.textContent = 'Link is in the address bar'
+    }
+    if (location.href.length > 8000) {
+      setStatus('This link is long because of the test data and may not open everywhere.')
+    }
+  } catch (err) {
+    button.textContent = 'Share failed'
+    setStatus(`Could not create share link: ${err instanceof Error ? err.message : err}`)
   }
   setTimeout(() => { button.textContent = 'Copy share link' }, 2000)
 }
