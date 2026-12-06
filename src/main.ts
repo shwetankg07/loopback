@@ -1219,15 +1219,20 @@ $<HTMLButtonElement>('#share').onclick = async (e) => {
   const btn = e.currentTarget as HTMLButtonElement
   const icon = $('#share-icon')
   jumpButton(btn)
-  const hash = await encodeShare({ lang, code: code[lang], tests })
-  history.replaceState(null, '', '#' + hash)
+  try {
+    history.replaceState(null, '', '#' + await encodeShare({ lang, code: code[lang], tests }))
+  } catch (err) {
+    setStatus(`Could not create share link: ${err instanceof Error ? err.message : err}`)
+    return
+  }
+  const long = location.href.length > 8000 ? ' This link is long because of the test data and may not open everywhere.' : ''
   try {
     await navigator.clipboard.writeText(location.href)
     btn.classList.add('share-ok')
     icon.innerHTML = SHARE_ICON_OK
-    setStatus('Share link copied.')
+    setStatus('Share link copied.' + long)
   } catch {
-    setStatus('Share link placed in address bar.')
+    setStatus('Share link placed in address bar.' + long)
   }
   clearTimeout(shareResetTimer)
   shareResetTimer = window.setTimeout(() => {
