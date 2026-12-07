@@ -122,4 +122,4 @@ loopback is licensed under the [GNU Affero General Public License v3.0](LICENSE)
 
 ## Contributing
 
-Open issues are [here](https://github.com/shwetankg07/loopback/issues). Ones labeled [`good first issue`](https://github.com/shwetankg07/loopback/labels/good%20first%20issue) are small and self-contained. By opening a pull request, you agree to license your contribution under the AGPL-3.0.
+Open issues are [here](https://github.com/shwetankg07/loopback/issues). Ones labeled [`good first issue`](https://github.com/shwetankg07/loopback/labels/good%20first%20issue) are small and self-contained. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start: comment on the issue first, one issue per pull request, and add a test. By opening a pull request, you agree to license your contribution under the AGPL-3.0.
