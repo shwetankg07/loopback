@@ -54,9 +54,10 @@ async function compile(vendor: string, lang: Lang, code: string) {
   const dec = new TextDecoder()
   let stderr = ''
   const stack = '-Wl,-z,stack-size=67108864'
+  // LOCAL is defined so `#ifdef LOCAL` debug code runs here; judges like Codeforces leave it undefined.
   const [args, files] = lang === 'c'
-    ? [['clang', '-std=c17', '-O2', stack, 'main.c', '-o', 'main.wasm'], { 'main.c': code }]
-    : [['clang++', '-std=c++20', '-O2', '-fno-exceptions', '-I.', stack, 'main.cpp', '-o', 'main.wasm'], { 'main.cpp': code, bits: { 'stdc++.h': BITS } }]
+    ? [['clang', '-std=c17', '-O2', '-DLOCAL', stack, 'main.c', '-o', 'main.wasm'], { 'main.c': code }]
+    : [['clang++', '-std=c++20', '-O2', '-DLOCAL', '-fno-exceptions', '-I.', stack, 'main.cpp', '-o', 'main.wasm'], { 'main.cpp': code, bits: { 'stdc++.h': BITS } }]
   try {
     const out = await runClang(args, files, {
       stdout: () => {},

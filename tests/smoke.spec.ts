@@ -219,3 +219,44 @@ test('cpp: autocomplete suggests words already in the file', async ({ page }) =>
   await page.keyboard.type('answer_t')
   await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('answer_total')
 })
+
+test('c and cpp: LOCAL is defined, so #ifdef LOCAL debug code runs', async ({ page }) => {
+  await open(page, 'cpp', '#include <iostream>\nint main() {\n#ifdef LOCAL\n    std::cout << "local\\n";\n#endif\n}\n', [])
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.locator('#stdout')).toHaveText('local\n')
+})
+
+test('input from a file, output to a file', async ({ page }) => {
+  await open(page, 'cpp', PROGRAMS.cpp.good, [])
+  await page.locator('#input-file').setInputFiles({ name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from('20 22\n') })
+  await expect(page.locator('#stdin')).toHaveValue('20 22\n')
+  await expect(page.locator('#download-output')).toBeHidden()
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.locator('#stdout')).toHaveText('42\n')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download-output').click()])
+  expect(download.suggestedFilename()).toBe('output.txt')
+  const chunks: Buffer[] = []
+  for await (const c of await download.createReadStream()) chunks.push(c as Buffer)
+  expect(Buffer.concat(chunks).toString()).toBe('42\n')
+})
+
+test('light theme and code font size, kept after a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await open(page, 'js', 'print(1)', [])
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(await bg()).toBe('rgb(14, 34, 51)')
+  await page.getByRole('button', { name: 'Display settings' }).click()
+  await page.locator('#theme').selectOption('light')
+  await page.locator('#font-size').selectOption('20')
+  expect(await bg()).toBe('rgb(245, 248, 251)')
+  await expect(page.locator('.cm-content')).toHaveCSS('font-size', '20px')
+  await page.reload()
+  expect(await bg()).toBe('rgb(245, 248, 251)')
+  await expect(page.locator('.cm-content')).toHaveCSS('font-size', '20px')
+  // "Same as system" follows the OS setting.
+  await page.getByRole('button', { name: 'Display settings' }).click()
+  await page.locator('#theme').selectOption('auto')
+  expect(await bg()).toBe('rgb(14, 34, 51)')
+  await page.emulateMedia({ colorScheme: 'light' })
+  expect(await bg()).toBe('rgb(245, 248, 251)')
+})

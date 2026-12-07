@@ -30,7 +30,20 @@
         Language
         <select id="lang"></select>
       </label>
+      <button type="button" id="display-button" popovertarget="display" aria-label="Display settings" title="Display settings">Aa</button>
       <button type="button" id="share">Copy share link</button>
+      <div id="display" popover>
+        <label>Theme
+          <select id="theme">
+            <option value="auto">Same as system</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label>Code font size
+          <select id="font-size"></select>
+        </label>
+      </div>
     </header>
 
     <main class="work">
@@ -40,6 +53,8 @@
         <section id="runner" aria-labelledby="input-title">
           <div class="side-head">
             <h2 id="input-title">Input</h2>
+            <button type="button" id="open-input" class="small">From file</button>
+            <input type="file" id="input-file" hidden />
             <kbd>Ctrl + Enter</kbd>
             <button type="button" id="run" class="primary">Run</button>
           </div>
@@ -49,6 +64,7 @@
             <h2>Output</h2>
             <span class="verdict" id="run-verdict"></span>
             <span class="time" id="run-time"></span>
+            <button type="button" id="download-output" class="small" hidden>Download</button>
           </div>
           <pre id="stdout" data-empty="Run your code to see what it prints."></pre>
           <pre id="stderr"></pre>

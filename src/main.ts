@@ -106,7 +106,10 @@ const VERDICT_TEXT: Record<Outcome['verdict'], string> = {
 const load = <T>(key: string, fallback: T): T => {
   try { return JSON.parse(localStorage.getItem('loopback:' + key) ?? 'null') ?? fallback } catch { return fallback }
 }
-const save = (key: string, value: unknown) => localStorage.setItem('loopback:' + key, JSON.stringify(value))
+// Returns false when storage is full (a very large input), so the caller can say it won't survive a reload.
+const save = (key: string, value: unknown) => {
+  try { localStorage.setItem('loopback:' + key, JSON.stringify(value)); return true } catch { return false }
+}
 
 let lang: Lang = load('lang', 'cpp')
 const LANGS = Object.keys(NAMES) as Lang[]
@@ -138,26 +141,29 @@ const stdinEl = $<HTMLTextAreaElement>('#stdin')
 const setStatus = (text: string) => { statusEl.textContent = text }
 
 // ---- editor ----
+// Colors come from CSS variables in style.css, so the light and dark themes need no code here.
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.modifier, t.operatorKeyword], color: '#9cc8ff' },
-  { tag: [t.string, t.character], color: '#a8e6b8' },
-  { tag: [t.number, t.bool, t.null], color: '#f4e04d' },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6f8799', fontStyle: 'italic' },
-  { tag: [t.typeName, t.className, t.namespace], color: '#d7b8ff' },
-  { tag: [t.processingInstruction, t.macroName], color: '#ff9e8f' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))], color: '#ffffff' },
+  { tag: [t.keyword, t.controlKeyword, t.modifier, t.operatorKeyword], color: 'var(--syn-keyword)' },
+  { tag: [t.string, t.character], color: 'var(--syn-string)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--syn-number)' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--syn-comment)', fontStyle: 'italic' },
+  { tag: [t.typeName, t.className, t.namespace], color: 'var(--syn-type)' },
+  { tag: [t.processingInstruction, t.macroName], color: 'var(--syn-macro)' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))], color: 'var(--syn-function)' },
 ])
 const theme = EditorView.theme({
-  '&': { color: '#e6edf2', backgroundColor: 'transparent', fontSize: '14px' },
-  '.cm-content': { fontFamily: 'var(--font-code)', caretColor: '#f4e04d', padding: '12px 0' },
+  '&': { color: 'var(--paper)', backgroundColor: 'transparent', fontSize: 'var(--code-size)' },
+  '.cm-content': { fontFamily: 'var(--font-code)', caretColor: 'var(--caret)', padding: '12px 0' },
   '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '1.55' },
-  '.cm-gutters': { backgroundColor: 'transparent', color: '#4f6a80', border: 'none' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'rgba(255,255,255,0.035)' },
-  '.cm-cursor': { borderLeftColor: '#f4e04d', borderLeftWidth: '2px' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(244,224,77,0.2) !important' },
-  '.cm-matchingBracket': { backgroundColor: 'rgba(244,224,77,0.18)', outline: 'none' },
-  '.cm-tooltip': { backgroundColor: '#0a1a28', border: '1px solid #24425c' },
-}, { dark: true })
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--gutter)', border: 'none' },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--active-line)' },
+  '.cm-cursor': { borderLeftColor: 'var(--caret)', borderLeftWidth: '2px' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--selection) !important' },
+  '.cm-matchingBracket': { backgroundColor: 'var(--selection)', outline: 'none' },
+  '.cm-tooltip': { backgroundColor: 'var(--ink-2)', border: '1px solid var(--line)' },
+})
+// CodeMirror's own defaults (search panel, autocomplete) follow this flag.
+const darkness = new Compartment()
 
 const language = new Compartment()
 const EDITOR_LANGS: Record<Lang, () => LanguageSupport | ReturnType<typeof StreamLanguage.define>> = {
@@ -184,6 +190,7 @@ const view = new EditorView({
     indentUnit.of('    '),
     language.of(languageFor(lang)),
     theme,
+    darkness.of(EditorView.darkTheme.of(true)),
     syntaxHighlighting(highlight),
     EditorView.contentAttributes.of({ 'aria-label': 'Code' }),
     EditorView.updateListener.of((u) => {
@@ -228,7 +235,7 @@ function renderTests() {
         <span class="test-name">Test ${i + 1}</span>
         <span class="verdict"></span>
         <span class="time"></span>
-        <button type="button" class="run-one">Run</button>
+        <button type="button" class="run-one" aria-label="Run test ${i + 1}">Run</button>
         <button type="button" class="remove" aria-label="Remove test ${i + 1}">Remove</button>
       </div>
       <div class="io">
@@ -268,6 +275,7 @@ function showRun(o?: Outcome) {
   $('#run-verdict').textContent = o ? VERDICT_TEXT[o.verdict] : ''
   $('#run-time').textContent = o ? timeText(o) : ''
   $('#stdout').textContent = o?.result?.stdout ?? ''
+  $('#download-output').hidden = !o?.result?.stdout
   $('#stderr').textContent = o?.result?.stderr ?? ''
 }
 
@@ -385,6 +393,46 @@ onCompilerDownload(({ doneLength, totalLength }) => {
 })
 
 // ---- wiring ----
+// ---- display: theme and code font size ----
+type Theme = 'auto' | 'dark' | 'light'
+const systemLight = matchMedia('(prefers-color-scheme: light)')
+const themeSelect = $<HTMLSelectElement>('#theme')
+const fontSelect = $<HTMLSelectElement>('#font-size')
+function applyDisplay(nextTheme: Theme, size: number) {
+  if (nextTheme === 'auto') delete document.documentElement.dataset.theme
+  else document.documentElement.dataset.theme = nextTheme
+  const dark = nextTheme === 'auto' ? !systemLight.matches : nextTheme === 'dark'
+  view.dispatch({ effects: darkness.reconfigure(EditorView.darkTheme.of(dark)) })
+  document.documentElement.style.setProperty('--code-size', size + 'px')
+  themeSelect.value = nextTheme
+  fontSelect.value = String(size)
+}
+fontSelect.replaceChildren(...[12, 13, 14, 15, 16, 18, 20, 22, 24].map((n) => new Option(n + ' px', String(n))))
+const display = () => applyDisplay(load<Theme>('theme', 'auto'), load('fontSize', 14))
+themeSelect.onchange = () => { save('theme', themeSelect.value); display() }
+fontSelect.onchange = () => { save('fontSize', Number(fontSelect.value)); display() }
+systemLight.addEventListener('change', display)
+display()
+
+// ---- input from a file, output to a file ----
+const inputFile = $<HTMLInputElement>('#input-file')
+$('#open-input').onclick = () => inputFile.click()
+inputFile.onchange = async () => {
+  const file = inputFile.files?.[0]
+  inputFile.value = ''
+  if (!file) return
+  stdin = await file.text()
+  stdinEl.value = stdin
+  setStatus(save('stdin', stdin)
+    ? `Loaded ${file.name} as input.`
+    : `Loaded ${file.name} as input. It is too large to keep after a reload.`)
+}
+$('#download-output').onclick = () => {
+  const url = URL.createObjectURL(new Blob([$('#stdout').textContent ?? ''], { type: 'text/plain' }))
+  Object.assign(document.createElement('a'), { href: url, download: 'output.txt' }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 $('#run').onclick = () => runCode()
 $('#run-all').onclick = () => runTests()
 stdinEl.value = stdin
