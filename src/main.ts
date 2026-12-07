@@ -4,6 +4,8 @@ import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, Prec } from '@codemirror/state'
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
+import { completeAnyWord } from '@codemirror/autocomplete'
+import { EditorState } from '@codemirror/state'
 import { cpp } from '@codemirror/lang-cpp'
 import { java } from '@codemirror/lang-java'
 import { python } from '@codemirror/lang-python'
@@ -109,8 +111,8 @@ const save = (key: string, value: unknown) => localStorage.setItem('loopback:' +
 let lang: Lang = load('lang', 'cpp')
 const LANGS = Object.keys(NAMES) as Lang[]
 const code = Object.fromEntries(LANGS.map((l) => [l, load('code:' + l, TEMPLATES[l])])) as Record<Lang, string>
-// Starts with no expected output: the default is "run my code and show me what it printed".
-let tests: Test[] = load('tests', [{ input: '2 3\n', expected: '' }])
+let stdin: string = load('stdin', '2 3\n')
+let tests: Test[] = load('tests', [])
 let outcomes: (Outcome | undefined)[] = []
 let cache: { key: string; prepared: Prepared } | undefined
 let busy = false
@@ -131,6 +133,8 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const statusEl = $('#status')
 const compileErrorEl = $('#compile-error')
 const listEl = $('#test-list')
+const runnerEl = $('#runner')
+const stdinEl = $<HTMLTextAreaElement>('#stdin')
 const setStatus = (text: string) => { statusEl.textContent = text }
 
 // ---- editor ----
@@ -167,13 +171,15 @@ const EDITOR_LANGS: Record<Lang, () => LanguageSupport | ReturnType<typeof Strea
   ruby: () => StreamLanguage.define(ruby),
   php,
 }
-const languageFor = (l: Lang) => EDITOR_LANGS[l]()
+// The C, C++, Java, PHP and Ruby modes bring no completions of their own, so suggest the words already in the file.
+const words = EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }])
+const languageFor = (l: Lang) => ['c', 'cpp', 'java', 'php', 'ruby'].includes(l) ? [EDITOR_LANGS[l](), words] : EDITOR_LANGS[l]()
 
 const view = new EditorView({
   doc: code[lang],
   parent: $('#editor'),
   extensions: [
-    Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => { runTests(); return true } }])),
+    Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => { runCode(); return true }, shift: () => { runTests(); return true } }])),
     basicSetup,
     indentUnit.of('    '),
     language.of(languageFor(lang)),
@@ -195,6 +201,7 @@ function setLang(next: Lang) {
   langSelect.value = lang
   outcomes = []
   compileErrorEl.hidden = true
+  showRun()
   renderTests()
   setStatus('')
 }
@@ -249,8 +256,19 @@ function renderTests() {
     }
     return li
   }))
+  $('#no-tests').hidden = tests.length > 0
   outcomes.forEach((o, i) => o && showOutcome(i, o))
   setBusy(busy)
+}
+
+const timeText = (o: Outcome) => o.result && o.verdict !== 'TLE' ? `${Math.max(1, Math.round(o.result.ms))} ms` : ''
+
+function showRun(o?: Outcome) {
+  runnerEl.dataset.verdict = o?.verdict ?? ''
+  $('#run-verdict').textContent = o ? VERDICT_TEXT[o.verdict] : ''
+  $('#run-time').textContent = o ? timeText(o) : ''
+  $('#stdout').textContent = o?.result?.stdout ?? ''
+  $('#stderr').textContent = o?.result?.stderr ?? ''
 }
 
 function showOutcome(i: number, o: Outcome) {
@@ -259,7 +277,7 @@ function showOutcome(i: number, o: Outcome) {
   if (!li) return
   li.dataset.verdict = o.verdict
   li.querySelector('.verdict')!.textContent = VERDICT_TEXT[o.verdict]
-  li.querySelector('.time')!.textContent = o.result && o.verdict !== 'TLE' ? `${Math.max(1, Math.round(o.result.ms))} ms` : ''
+  li.querySelector('.time')!.textContent = timeText(o)
   const out = li.querySelector<HTMLElement>('.out')!
   out.hidden = !o.result
   if (!o.result) return
@@ -279,10 +297,57 @@ function verdictOf(r: RunResult, expected: string): Outcome['verdict'] {
 
 function setBusy(on: boolean) {
   busy = on
-  for (const b of document.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('#run-all, #add-test, .run-one, .remove, #lang')) b.disabled = on
+  for (const b of document.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('#run, #run-all, #add-test, .run-one, .remove, #lang')) b.disabled = on
 }
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
+
+// Compiles once per language and source, and reuses the result for every run after that.
+async function compile(runLang: Lang, source: string): Promise<Prepared> {
+  const key = runLang + '\0' + source
+  if (cache?.key === key) return cache.prepared
+  // On a first visit the service worker may not control the page yet; toolchains fetched before it does
+  // never reach the cache, and offline would then be broken until the next visit.
+  await serviceWorkerReady
+  setStatus(started.has(runLang) || runLang === 'js' ? `Compiling ${NAMES[runLang]}...`
+    : `Starting ${NAMES[runLang]} for the first time. This downloads its toolchain once.`)
+  const t0 = performance.now()
+  const prepared = await prepare(runLang, source)
+  started.add(runLang)
+  cache = { key, prepared }
+  if ('compileError' in prepared) {
+    compileErrorEl.textContent = prepared.compileError
+    compileErrorEl.hidden = false
+    setStatus('Compile error. Fix the code and run again.')
+  } else setStatus(`Compiled in ${seconds(performance.now() - t0)} on this device.`)
+  return prepared
+}
+
+const crashed = (runLang: Lang, e: unknown) =>
+  setStatus(`The ${NAMES[runLang]} runner stopped unexpectedly: ${e instanceof Error ? e.message : e}. Reload the page to restart it.`)
+
+// Run once with the Input box: the main action.
+async function runCode() {
+  if (busy) return
+  setBusy(true)
+  compileErrorEl.hidden = true
+  showRun({ verdict: 'running' })
+  const runLang = lang
+  try {
+    const prepared = await compile(runLang, code[runLang])
+    if ('compileError' in prepared) {
+      compileErrorEl.hidden = false
+      return showRun({ verdict: 'CE' })
+    }
+    const r = await prepared.run(stdin, TIME_LIMIT[runLang])
+    showRun({ verdict: verdictOf(r, ''), result: r })
+  } catch (e) {
+    showRun()
+    crashed(runLang, e)
+  } finally {
+    setBusy(false)
+  }
+}
 
 async function runTests(indices = tests.map((_, i) => i)) {
   if (busy || !indices.length) return
@@ -290,27 +355,11 @@ async function runTests(indices = tests.map((_, i) => i)) {
   compileErrorEl.hidden = true
   for (const i of indices) showOutcome(i, { verdict: 'running' })
   const runLang = lang
-  const source = code[runLang]
   try {
-    const key = runLang + '\0' + source
-    let prepared = cache?.key === key ? cache.prepared : undefined
-    if (!prepared) {
-      // On a first visit the service worker may not control the page yet; toolchains fetched before it does
-      // never reach the cache, and offline would then be broken until the next visit.
-      await serviceWorkerReady
-      setStatus(started.has(runLang) || runLang === 'js' ? `Compiling ${NAMES[runLang]}...`
-        : `Starting ${NAMES[runLang]} for the first time. This downloads its toolchain once.`)
-      const t0 = performance.now()
-      prepared = await prepare(runLang, source)
-      started.add(runLang)
-      cache = { key, prepared }
-      if (!('compileError' in prepared)) setStatus(`Compiled in ${seconds(performance.now() - t0)} on this device. Running...`)
-    }
+    const prepared = await compile(runLang, code[runLang])
     if ('compileError' in prepared) {
-      compileErrorEl.textContent = prepared.compileError
       compileErrorEl.hidden = false
       for (const i of indices) showOutcome(i, { verdict: 'CE' })
-      setStatus('Compile error. Fix the code and run again.')
       return
     }
     for (const i of indices) {
@@ -324,7 +373,7 @@ async function runTests(indices = tests.map((_, i) => i)) {
   } catch (e) {
     for (const i of indices) if (outcomes[i]?.verdict === 'running') outcomes[i] = undefined
     renderTests()
-    setStatus(`The ${NAMES[runLang]} runner stopped unexpectedly: ${e instanceof Error ? e.message : e}. Reload the page to restart it.`)
+    crashed(runLang, e)
   } finally {
     setBusy(false)
   }
@@ -336,7 +385,10 @@ onCompilerDownload(({ doneLength, totalLength }) => {
 })
 
 // ---- wiring ----
+$('#run').onclick = () => runCode()
 $('#run-all').onclick = () => runTests()
+stdinEl.value = stdin
+stdinEl.oninput = () => { stdin = stdinEl.value; save('stdin', stdin) }
 $('#add-test').onclick = () => {
   tests.push({ input: '', expected: '' })
   save('tests', tests)
@@ -347,9 +399,9 @@ const langSelect = $<HTMLSelectElement>('#lang')
 langSelect.replaceChildren(...LANGS.map((l) => new Option(NAMES[l], l)))
 langSelect.onchange = () => setLang(langSelect.value as Lang)
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); runTests() }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (e.shiftKey) runTests(); else runCode() }
 })
-if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#run-hint').textContent = '⌘ + Enter'
+if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll('kbd')) k.textContent = k.textContent!.replace('Ctrl', '⌘')
 
 $<HTMLButtonElement>('#share').onclick = async (e) => {
   const button = e.currentTarget as HTMLButtonElement

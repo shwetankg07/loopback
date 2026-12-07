@@ -194,3 +194,28 @@ for (const [lang, code] of [
     await expect(verdict(page, 0)).toHaveText('Accepted')
   })
 }
+
+// The main action: run once with your own input, like an online compiler.
+test('run with your own input, then a time limit, from the keyboard', async ({ page }) => {
+  await open(page, 'cpp', PROGRAMS.cpp.good, [])
+  await expect(page.locator('#no-tests')).toBeVisible()
+  await page.locator('#stdin').fill('20 22\n')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.locator('#run-verdict')).toHaveText('Finished')
+  await expect(page.locator('#stdout')).toHaveText('42\n')
+
+  await page.locator('#stdin').fill('loop\n')
+  await page.locator('#stdin').press('Control+Enter')
+  await expect(page.locator('#run-verdict')).toHaveText('Time limit exceeded')
+
+  await page.reload()
+  await expect(page.locator('#stdin')).toHaveValue('loop\n')
+})
+
+test('cpp: autocomplete suggests words already in the file', async ({ page }) => {
+  await open(page, 'cpp', 'int main() { long long answer_total = 0;\n', [])
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('answer_t')
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('answer_total')
+})

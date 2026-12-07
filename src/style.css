@@ -76,11 +76,39 @@ button:disabled { opacity: 0.5; cursor: default; }
 .editor { min-height: 0; background: var(--ink-2); border-right: 1px solid var(--line); }
 #editor, #editor .cm-editor { height: 100%; }
 
-.tests { overflow: auto; padding: 16px 20px 28px; }
-.tests-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.tests-head h2 { margin: 0 auto 0 0; font-size: 17px; }
+.side { overflow: auto; padding: 16px 20px 28px; }
+.side-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.side-head h2 { margin: 0 auto 0 0; font-size: 17px; }
 kbd { font: 12px var(--font-code); color: var(--muted); }
 @media (hover: none) { kbd { display: none; } }
+
+/* Run with your own input: the main action */
+#stdin { width: 100%; min-height: 96px; margin-bottom: 14px; }
+.output-head { margin-bottom: 6px; }
+.output-head h2 { margin-right: 0; }
+.output-head .time { margin-right: auto; }
+#runner pre:not(#compile-error) {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: 13px/1.45 var(--font-code);
+  white-space: pre-wrap;
+}
+#stdout { min-height: 68px; }
+#stdout:empty::before { content: attr(data-empty); color: var(--muted); }
+#stderr { color: #ffc2bc; margin-top: 6px !important; }
+#stderr:empty { display: none; }
+#runner[data-verdict="RE"] .verdict, #runner[data-verdict="CE"] .verdict { color: var(--re); }
+#runner[data-verdict="TLE"] .verdict { color: var(--tle); }
+#runner[data-verdict="running"] .verdict { color: var(--muted); }
+
+/* Sample tests: second, for contest problems */
+.tests { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+#no-tests { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 
 #compile-error {
   margin: 0 0 14px;
@@ -154,7 +182,7 @@ textarea {
   body { height: auto; min-height: 100dvh; }
   .work { grid-template-columns: 1fr; }
   .editor { height: 45vh; border-right: 0; border-bottom: 1px solid var(--line); }
-  .tests { overflow: visible; }
+  .side { overflow: visible; }
   .io { grid-template-columns: 1fr; }
   #status { position: sticky; bottom: 0; }
 }

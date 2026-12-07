@@ -1,19 +1,20 @@
 # loopback
 
-**Compile and run your contest code in the browser, on your own CPU.** Paste a solution, drop in the sample tests, and see Accepted / Wrong answer / Time limit exceeded before you submit. No server, no queue, no waiting for a judge. Your code never leaves the tab.
+**An online compiler that runs in your browser, on your own CPU.** Write code, type the input, press Run, see the output. No server, no queue, no waiting for a judge. Your code never leaves the tab.
 
-It's for the moment between reading a Codeforces problem and submitting it, when you'd otherwise paste your code into an online compiler to check the samples.
+Solving a contest problem? Add the sample tests and see Accepted / Wrong answer / Time limit exceeded for each one before you submit.
 
 Nine languages: **C, C++, Java, Python, JavaScript, TypeScript, Go, Ruby, PHP.**
 
 ## Features
 
-- **Sample tests, not one run.** Each test has input and optional expected output. Run one, or run them all. Wrong answers show the first differing line. Leave expected output empty to just see what your program prints.
+- **Run with your own input.** Type it in the Input box and press Run (Ctrl/⌘ + Enter).
+- **Sample tests.** Each test has input and optional expected output. Run one, or run them all. Wrong answers show the first differing line. Leave expected output empty to just see what your program prints.
 - **Time limits**, so an infinite loop can't hang the tab: 2s for C and C++, 5s elsewhere.
 - **Fast-IO starter templates** per language.
 - **Share links.** Code, language and tests are compressed into the URL. No database, no accounts.
 - **Offline.** After the first run a service worker keeps the toolchains, so it works on a train.
-- **Autosave** per language, and Ctrl/⌘ + Enter to run.
+- **Autosave** per language. Ctrl/⌘ + Shift + Enter runs all sample tests.
 
 ## How each language runs
 
