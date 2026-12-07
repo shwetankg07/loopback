@@ -18,7 +18,9 @@ jobs:
           # or a ${{ }} expression.
           script: |
             const issue = context.payload.issue
-            const text = `${issue.title}\n${issue.body ?? ''}`.toLowerCase()
+            // Only the title and the bug form's Language answer: issue bodies often name languages as examples.
+            const language = (issue.body ?? '').match(/^### Language\s*\n+(.+)$/m)?.[1] ?? ''
+            const text = `${issue.title}\n${language}`.toLowerCase()
 
             const areas = {
               'area: java': /\bjava\b|cheerpj|javac/,
