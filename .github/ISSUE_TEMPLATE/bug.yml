@@ -1,0 +1,36 @@
+name: Bug report
+description: Code runs wrong, a verdict is wrong, or the page breaks.
+labels: [bug]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [C, C++, Java, Python, JavaScript, TypeScript, Go, Ruby, PHP, Not about one language]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: "I pressed Run and got Runtime error. The same code prints 5 on Codeforces."
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest program that shows the problem. A share link (Copy share link button) also works.
+      render: text
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      render: text
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 140 on Windows 11
+    validations:
+      required: true

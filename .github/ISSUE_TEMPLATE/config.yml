@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas to discuss
+    url: https://github.com/shwetankg07/loopback/discussions
+    about: Not sure if it's a bug, or want to talk an idea through first? Start a discussion.
+  - name: Security problem
+    url: https://github.com/shwetankg07/loopback/security/advisories/new
+    about: Report it privately here, not in a public issue.

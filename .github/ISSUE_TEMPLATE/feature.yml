@@ -1,0 +1,21 @@
+name: Feature idea
+description: Something loopback should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do that you cannot do now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Optional. Rough ideas are fine.
+  - type: checkboxes
+    id: work
+    attributes:
+      label: Do you want to build it?
+      options:
+        - label: I want to work on this myself
