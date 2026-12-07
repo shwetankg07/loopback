@@ -418,7 +418,7 @@ $<HTMLButtonElement>('#share').onclick = async (e) => {
 
 // A share link overrides what this browser had saved.
 const shared = location.hash.length > 1 ? await decodeShare(location.hash.slice(1)) : null
-if (shared && shared.lang in NAMES) {
+if (shared && Object.hasOwn(NAMES, shared.lang)) {
   code[shared.lang as Lang] = shared.code
   save('code:' + shared.lang, shared.code)
   tests = shared.tests
