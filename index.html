@@ -108,9 +108,9 @@
 
     <!-- Mobile Section Switcher (< 768px) -->
     <nav class="mobile-seg-bar" aria-label="Mobile views">
-      <button type="button" class="mobile-seg-btn active" data-mobile-view="editor">Code</button>
-      <button type="button" class="mobile-seg-btn" data-mobile-view="io">I/O</button>
-      <button type="button" class="mobile-seg-btn" data-mobile-view="tests">Tests <span id="mobile-test-count" class="tab-pill tabular">0</span></button>
+      <button type="button" class="mobile-seg-btn active" data-mobile-view="editor" aria-pressed="true">Code</button>
+      <button type="button" class="mobile-seg-btn" data-mobile-view="io" aria-pressed="false">I/O</button>
+      <button type="button" class="mobile-seg-btn" data-mobile-view="tests" aria-pressed="false">Tests <span id="mobile-test-count" class="tab-pill tabular">0</span></button>
     </nav>
 
     <!-- Floating Left Rail + Main Split Workbench -->
@@ -176,9 +176,9 @@
         <aside class="right-workbench glass-card" aria-label="I/O and sample tests workbench">
           <div class="workbench-tabs" role="tablist" aria-label="Workbench panels">
             <span class="seg-bubble" id="tab-bubble" aria-hidden="true"></span>
-            <button type="button" role="tab" class="wb-tab active" data-right-tab="all" aria-selected="true">Split</button>
-            <button type="button" role="tab" class="wb-tab" data-right-tab="io" aria-selected="false">I/O</button>
-            <button type="button" role="tab" class="wb-tab" data-right-tab="tests" aria-selected="false">
+            <button type="button" role="tab" class="wb-tab active" data-right-tab="all" aria-selected="true" aria-controls="runner tests-panel" tabindex="0">Split</button>
+            <button type="button" role="tab" class="wb-tab" data-right-tab="io" aria-selected="false" aria-controls="runner" tabindex="-1">I/O</button>
+            <button type="button" role="tab" class="wb-tab" data-right-tab="tests" aria-selected="false" aria-controls="tests-panel" tabindex="-1">
               <span>Sample tests</span>
               <span id="tests-tab-pill" class="tab-pill tabular">0</span>
             </button>
@@ -226,7 +226,7 @@
             </section>
 
             <!-- Sample Tests Section -->
-            <section class="tests-section" aria-labelledby="tests-title">
+            <section id="tests-panel" class="tests-section" aria-labelledby="tests-title">
               <div class="section-header">
                 <h2 id="tests-title" class="editorial-label">Sample Tests</h2>
                 <div class="header-tools">

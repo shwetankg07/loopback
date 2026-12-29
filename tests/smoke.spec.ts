@@ -694,3 +694,22 @@ test('a11y: the language picker shows a focus ring for the keyboard, not for the
   await expect(page.locator('#lang')).toBeFocused()
   expect(await outline()).toBe('none')
 })
+
+test('desktop tabs support arrow keys and phone view buttons expose aria-pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, 'js', PROGRAMS.js.good, [])
+  const splitTab = page.getByRole('tab', { name: 'Split' })
+  const testsTab = page.getByRole('tab', { name: /Sample tests/ })
+  await splitTab.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(testsTab).toHaveAttribute('aria-selected', 'true')
+  await expect(testsTab).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="editor"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.mobile-seg-btn[data-mobile-view="tests"]').click()
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="tests"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="editor"]')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="io"]')).toHaveAttribute('aria-pressed', 'false')
+})

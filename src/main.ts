@@ -763,19 +763,37 @@ function setRightTab(tab: RightTab) {
     const active = btn.dataset.rightTab === tab
     btn.classList.toggle('active', active)
     btn.setAttribute('aria-selected', String(active))
+    btn.tabIndex = active ? 0 : -1
   }
   syncTabBubble(true)
 }
 
-for (const btn of document.querySelectorAll<HTMLButtonElement>('.wb-tab')) {
+const wbTabs = [...document.querySelectorAll<HTMLButtonElement>('.wb-tab')]
+for (const btn of wbTabs) {
   btn.onclick = () => setRightTab(btn.dataset.rightTab as RightTab)
 }
+document.querySelector('.workbench-tabs')?.addEventListener('keydown', (e) => {
+  const key = (e as KeyboardEvent).key
+  const idx = wbTabs.indexOf(document.activeElement as HTMLButtonElement)
+  if (idx < 0) return
+  let next = -1
+  if (key === 'ArrowRight') next = (idx + 1) % wbTabs.length
+  else if (key === 'ArrowLeft') next = (idx - 1 + wbTabs.length) % wbTabs.length
+  else if (key === 'Home') next = 0
+  else if (key === 'End') next = wbTabs.length - 1
+  if (next < 0) return
+  e.preventDefault()
+  setRightTab(wbTabs[next].dataset.rightTab as RightTab)
+  wbTabs[next].focus()
+})
 setRightTab(load<RightTab>('rightTab', 'all'))
 
 function setMobileView(mv: MobileView) {
   workbenchEl.dataset.mobileView = mv
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.mobile-seg-btn')) {
-    btn.classList.toggle('active', btn.dataset.mobileView === mv)
+    const active = btn.dataset.mobileView === mv
+    btn.classList.toggle('active', active)
+    btn.setAttribute('aria-pressed', String(active))
   }
 }
 for (const btn of document.querySelectorAll<HTMLButtonElement>('.mobile-seg-btn')) {
