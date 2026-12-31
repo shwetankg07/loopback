@@ -727,9 +727,11 @@ onCompilerDownload(({ doneLength, totalLength }) => {
   if (doneLength < totalLength) {
     const pct = Math.min(100, Math.round((100 * doneLength) / totalLength))
     progressFillEl.style.width = `${pct}%`
+    progressStripEl.setAttribute('aria-valuenow', String(pct))
     setStatus(`Downloading C/C++ compiler: ${pct}% of ${Math.round(totalLength / 1e6)} MB (cached once).`)
   } else {
     progressFillEl.style.width = '100%'
+    progressStripEl.setAttribute('aria-valuenow', '100')
     setStatus('Compiling...')
   }
 })

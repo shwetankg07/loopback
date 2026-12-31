@@ -184,7 +184,7 @@
             </button>
           </div>
 
-          <div id="progress-strip" class="progress-rail" hidden aria-live="polite">
+          <div id="progress-strip" class="progress-rail" hidden role="progressbar" aria-label="Downloading the C/C++ compiler" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="progress-fill" class="progress-rail-fill"></div>
           </div>
 
@@ -302,7 +302,7 @@
         <h2 id="scratchpad-title">Scratchpad &amp; Timer</h2>
         <button type="button" id="close-scratchpad" class="small">Close</button>
       </div>
-      <div class="stopwatch-bar" aria-label="Problem stopwatch">
+      <div class="stopwatch-bar" role="group" aria-label="Problem stopwatch">
         <span class="stopwatch-label">Problem timer</span>
         <span id="stopwatch-display" class="stopwatch-time">00:00</span>
         <div class="stopwatch-actions">
@@ -310,7 +310,7 @@
           <button type="button" id="stopwatch-reset" class="small">Reset</button>
         </div>
       </div>
-      <textarea id="scratchpad" spellcheck="false" placeholder="Jot complexity, recurrences, or edge cases (saved locally)..."></textarea>
+      <textarea id="scratchpad" aria-label="Scratchpad notes" spellcheck="false" placeholder="Jot complexity, recurrences, or edge cases (saved locally)..."></textarea>
       <p id="scratchpad-unsaved" role="alert" hidden>These notes are too large to save in this browser. They will be lost after a reload.</p>
       <details class="complexity-ref">
         <summary>Time complexity guide (~10⁸ ops/s)</summary>

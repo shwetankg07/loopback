@@ -445,6 +445,12 @@ test('snippets: create custom snippet with placeholders, reload, insert via pref
 test('scratchpad notes persist across reload and stopwatch counts and resets cleanly', async ({ page }) => {
   await open(page, 'js', 'print(1)', [])
   await page.getByRole('button', { name: 'Scratchpad' }).click()
+  await expect(page.getByRole('textbox', { name: 'Scratchpad notes' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Problem stopwatch' })).toBeVisible()
+  const progress = page.getByRole('progressbar', { name: 'Downloading the C/C++ compiler', includeHidden: true })
+  await expect(progress).toHaveAttribute('aria-valuemin', '0')
+  await expect(progress).toHaveAttribute('aria-valuemax', '100')
+  await expect(progress).toHaveAttribute('aria-valuenow', '0')
   await page.locator('#scratchpad').fill('O(N log N) DP transition')
   await page.locator('#scratchpad').press('Control+Enter')
   await page.locator('#scratchpad-dialog').click({ position: { x: 4, y: 4 } }) // the dialog's padding, not the backdrop
