@@ -54,7 +54,7 @@
   --caret: #f4f3ef;
   --selection: rgba(255, 255, 255, 0.17);
   --active-line: rgba(255, 255, 255, 0.045);
-  --gutter: #787670;
+  --gutter: #7b7972;
   --syn-keyword: #c695e8;   /* import, public, class, return */
   --syn-type: #e5c07b;      /* String, BufferedReader, IOException */
   --syn-function: #6dd3b3;  /* main, readLine, parseLong, println */
@@ -121,14 +121,14 @@
     --caret: #1a1b1d;
     --selection: rgba(24, 25, 28, 0.14);
     --active-line: rgba(24, 25, 28, 0.045);
-    --gutter: #6a6862;
+    --gutter: #5e5c57;
     /* Intuitive Light IDE Syntax */
     --syn-keyword: #7432c7;
-    --syn-type: #945500;
-    --syn-function: #0f7068;
-    --syn-string: #1c703b;
-    --syn-number: #9a5409;
-    --syn-comment: #6e6c66;
+    --syn-type: #884e00;
+    --syn-function: #0e6860;
+    --syn-string: #1b6a38;
+    --syn-number: #8c4c08;
+    --syn-comment: #595751;
     --syn-macro: #96184b;
     --syn-variable: #1f2124;
     --syn-operator: #54565a;
@@ -174,13 +174,13 @@
   --caret: #1a1b1d;
   --selection: rgba(24, 25, 28, 0.14);
   --active-line: rgba(24, 25, 28, 0.045);
-  --gutter: #6a6862;
+  --gutter: #5e5c57;
   --syn-keyword: #7432c7;
-  --syn-type: #945500;
-  --syn-function: #0f7068;
-  --syn-string: #1c703b;
-  --syn-number: #9a5409;
-  --syn-comment: #6e6c66;
+  --syn-type: #884e00;
+  --syn-function: #0e6860;
+  --syn-string: #1b6a38;
+  --syn-number: #8c4c08;
+  --syn-comment: #595751;
   --syn-macro: #96184b;
   --syn-variable: #1f2124;
   --syn-operator: #54565a;
